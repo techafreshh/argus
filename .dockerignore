@@ -1,0 +1,19 @@
+# The image only needs Python sources, fixtures and package metadata.
+.git
+.venv
+.env
+.env.*
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+web/node_modules
+web/.shots
+web/dist
+web/tsconfig.tsbuildinfo
+data
+films
+unslop
+.zcode
+.agents
+docker-compose*.yml
