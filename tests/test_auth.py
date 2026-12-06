@@ -75,6 +75,9 @@ def test_armed_gate_locks_writes_reads_and_the_shell(monkeypatch) -> None:
     assert client.get("/api/healthz").status_code == 200
     og = client.get("/og-image.jpg")
     assert og.status_code in (200, 404)  # 404 only if the asset is not shipped yet
+    # the landing's own media is part of the public pitch, gate or no gate
+    assert client.get("/room/globe.jpg").status_code == 200
+    assert client.get("/film/reel.mp4").status_code == 200
 
 
 def test_armed_gate_accepts_signed_session(monkeypatch) -> None:

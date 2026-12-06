@@ -38,9 +38,9 @@ ALLOWED_NEXT = ("/", "/app", "/app/watchlist", "/app/alerts", "/app/reports",
                 "/app/spend-eval")
 
 # Files crawlers and browsers must reach without a session (link previews,
-# favicons, the crawler furniture of the landing). Every other path — the SPA
-# shell and /api reads included — needs a signed-in session while the gate is
-# armed.
+# favicons, the crawler furniture and media of the landing). Every other path
+# — the SPA shell and /api reads included — needs a signed-in session while
+# the gate is armed.
 PUBLIC_FILES = frozenset(
     {"/favicon.svg", "/favicon-512.png", "/apple-touch-icon.png", "/og-image.jpg",
      "/robots.txt", "/sitemap.xml"}
@@ -59,7 +59,7 @@ def gate_request(path: str, method: str) -> dict | None:
     if (
         path in ("/", "/healthz", "/api/healthz")
         or path in PUBLIC_FILES
-        or path.startswith(("/api/auth/", "/assets/", "/sst/"))
+        or path.startswith(("/api/auth/", "/assets/", "/sst/", "/room/", "/film/"))
     ):
         return {"kind": "open"}
     cleaned = path.rstrip("/") or "/"
