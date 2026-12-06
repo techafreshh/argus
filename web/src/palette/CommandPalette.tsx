@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
 	BellIcon,
@@ -20,18 +20,19 @@ import {
 	type CommandItem,
 } from "@/components/motion/command-palette";
 import { useChatDrawer } from "@/chat/chat-drawer";
+import { listAlerts, listWatches, type AlertItem, type Watch } from "@/api";
 
 /** Rooms and surfaces the palette can jump to. */
 const PLACES: Array<{ label: string; path: string; icon: CommandItem["icon"] }> = [
-	{ label: "Globe — live SST watch", path: "/", icon: GlobeIcon },
-	{ label: "Watchlist — add a watch", path: "/watchlist", icon: ListPlusIcon },
-	{ label: "Alerts — approval queue", path: "/alerts", icon: BellIcon },
-	{ label: "Reports — graded intelligence", path: "/reports", icon: FileTextIcon },
-	{ label: "Analogs — closest years", path: "/analogs", icon: HistoryIcon },
-	{ label: "Receipts — every tool call", path: "/receipts", icon: ReceiptTextIcon },
-	{ label: "Toolbox — source registry", path: "/toolbox", icon: WrenchIcon },
-	{ label: "Channels — webhook delivery", path: "/channels", icon: WebhookIcon },
-	{ label: "Spend & eval — budget, probes", path: "/spend-eval", icon: GaugeIcon },
+	{ label: "Globe — live SST watch", path: "/app", icon: GlobeIcon },
+	{ label: "Watchlist — add a watch", path: "/app/watchlist", icon: ListPlusIcon },
+	{ label: "Alerts — approval queue", path: "/app/alerts", icon: BellIcon },
+	{ label: "Reports — graded intelligence", path: "/app/reports", icon: FileTextIcon },
+	{ label: "Analogs — closest years", path: "/app/analogs", icon: HistoryIcon },
+	{ label: "Receipts — every tool call", path: "/app/receipts", icon: ReceiptTextIcon },
+	{ label: "Toolbox — source registry", path: "/app/toolbox", icon: WrenchIcon },
+	{ label: "Channels — webhook delivery", path: "/app/channels", icon: WebhookIcon },
+	{ label: "Spend & eval — budget, probes", path: "/app/spend-eval", icon: GaugeIcon },
 ];
 
 /** Catalog-backed examples: every one routes to a real pipeline. */
@@ -46,8 +47,29 @@ const EXAMPLES = [
 export function CommandPalette() {
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
+	const [watches, setWatches] = useState<Watch[]>([]);
+	const [alerts, setAlerts] = useState<AlertItem[]>([]);
 	const navigate = useNavigate();
 	const { openChat } = useChatDrawer();
+
+	// Index the live room on open: watches, filed reports and recent alerts
+	// become jump targets, so ⌘K searches the product, not just static routes.
+	useEffect(() => {
+		if (!open) return;
+		let alive = true;
+		Promise.all([listWatches(), listAlerts()])
+			.then(([nextWatches, nextAlerts]) => {
+				if (!alive) return;
+				setWatches(nextWatches);
+				setAlerts(nextAlerts);
+			})
+			.catch(() => {
+				/* offline or gated: the static places still work */
+			});
+		return () => {
+			alive = false;
+		};
+	}, [open]);
 
 	const question = query.trim();
 	const items: CommandItem[] = [
@@ -79,6 +101,37 @@ export function CommandPalette() {
 			keywords: ["example", "recipe"],
 			icon: OrbitIcon,
 			onSelect: () => openChat(example),
+		})),
+		...watches.slice(0, 8).map((watch) => ({
+			id: `watch-${watch.id}`,
+			label: `Watch — ${watch.name}`,
+			group: "Watches",
+			keywords: ["watch", watch.template, watch.cadence, watch.question],
+			icon: ListPlusIcon,
+			hint: "Receipts",
+			onSelect: () =>
+				navigate(`/app/receipts?watch=${encodeURIComponent(watch.id)}`),
+		})),
+		...alerts
+			.filter((alert) => alert.report_id)
+			.slice(0, 6)
+			.map((alert) => ({
+				id: `report-${alert.report_id}`,
+				label: `Report — ${alert.title}`,
+				group: "Reports",
+				keywords: ["report", "graded", "filed", alert.status],
+				icon: FileTextIcon,
+				onSelect: () =>
+					navigate(`/app/reports?report=${encodeURIComponent(alert.report_id ?? "")}`),
+			})),
+		...alerts.slice(0, 6).map((alert) => ({
+			id: `alert-${alert.id}`,
+			label: `Alert — ${alert.title}`,
+			group: "Alerts",
+			keywords: ["alert", "queue", alert.status],
+			icon: BellIcon,
+			onSelect: () =>
+				navigate(`/app/alerts?alert=${encodeURIComponent(alert.id)}`),
 		})),
 		...PLACES.map((place) => ({
 			id: `go-${place.path}`,

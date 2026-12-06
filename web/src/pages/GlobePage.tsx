@@ -1,9 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { Card, EnsoReadout, LoopIsland } from "../beui";
+import IncidentGlobe from "../panels/IncidentGlobe";
 import SstGlobe from "../panels/SstGlobe";
 import { PageHeader } from "../shell/page-header";
 import { useEnso } from "../shell/enso-context";
 import { listWatches, type Watch } from "../api";
+
+type Mode = "incidents" | "sst";
+
+const MODES: Array<{ id: Mode; label: string; blurb: string }> = [
+	{
+		id: "incidents",
+		label: "Incidents",
+		blurb: "Every alert pinned at its watch centroid — select a pin to decide it in place.",
+	},
+	{
+		id: "sst",
+		label: "SST playback",
+		blurb: "Sea-surface temperature 1982 → now, scrubbed month by month against the ENSO record.",
+	},
+];
 
 function utcClock(iso: string): string {
 	const d = new Date(iso);
@@ -17,6 +33,7 @@ export default function GlobePage() {
 	const { enso, note } = useEnso();
 	const [watches, setWatches] = useState<Watch[]>([]);
 	const [lastTick, setLastTick] = useState("");
+	const [mode, setMode] = useState<Mode>("incidents");
 
 	const refresh = useCallback(async () => {
 		try {
@@ -38,12 +55,13 @@ export default function GlobePage() {
 	}, [refresh]);
 
 	const subwatchers = enso?.subwatchers ?? [];
+	const active = MODES.find((entry) => entry.id === mode) ?? MODES[0];
 
 	return (
 		<div className="page">
 			<PageHeader
 				title="Globe"
-				blurb="Sea-surface temperature anomalies 1982 → now, measured over the Niño3.4 band."
+				blurb="Live alerts pinned on the night Earth, with sea-surface temperature 1982 → now below."
 			/>
 			<div className="beui-strip">
 				<LoopIsland count={watches.length} lastTick={utcClock(lastTick)} />
@@ -59,11 +77,38 @@ export default function GlobePage() {
 				</div>
 			)}
 			{note && <p className="note note--warn">{note}</p>}
-			<Card label="globe">
-				<section aria-label="globe">
-					<SstGlobe />
-				</section>
-			</Card>
+
+			<div className="globe-modebar">
+				<div className="globe-tabs" role="tablist" aria-label="globe mode">
+					{MODES.map((entry) => (
+						<button
+							key={entry.id}
+							type="button"
+							role="tab"
+							aria-selected={mode === entry.id}
+							className={`queue-tab${mode === entry.id ? " queue-tab--active" : ""}`}
+							onClick={() => setMode(entry.id)}
+						>
+							{entry.label}
+						</button>
+					))}
+				</div>
+				<p className="globe-modebar__blurb">{active.blurb}</p>
+			</div>
+
+			{mode === "incidents" ? (
+				<Card label="incidents">
+					<section aria-label="live incidents">
+						<IncidentGlobe />
+					</section>
+				</Card>
+			) : (
+				<Card label="globe">
+					<section aria-label="globe">
+						<SstGlobe />
+					</section>
+				</Card>
+			)}
 		</div>
 	);
 }

@@ -71,7 +71,31 @@ export default function SstGlobe() {
           id: "sst-layer",
           type: "raster",
           source: "sst",
-          paint: { "raster-opacity": 0.85 },
+          paint: { "raster-opacity": 0.72 },
+        });
+      }
+      if (!map.getSource("sst-outline")) {
+        map.addSource("sst-outline", {
+          type: "geojson",
+          data: {
+            type: "Feature",
+            properties: {},
+            geometry: {
+              type: "Polygon",
+              coordinates: [[...SST_COORDS, SST_COORDS[0]]],
+            },
+          },
+        });
+        map.addLayer({
+          id: "sst-outline",
+          type: "line",
+          source: "sst-outline",
+          paint: {
+            "line-color": "#58c4e8",
+            "line-width": 1,
+            "line-opacity": 0.5,
+            "line-dasharray": [2, 3],
+          },
         });
       }
     } catch {
@@ -104,23 +128,6 @@ export default function SstGlobe() {
 
   return (
     <div className="sst-wrap">
-      <GlobeMap
-        testId="globe-map"
-        // Fill the space below the room's readout strip instead of a fixed
-        // cramped 260px window; clamped so it never collapses on short views.
-        style={{ height: "clamp(460px, calc(100vh - 330px), 860px)" }}
-        autoRotate
-        onReady={onReady}
-        fallback={
-          current && (
-            <img
-              src={frameUrl(current.month)}
-              alt={`SST anomaly ${current.month}`}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          )
-        }
-      />
       {current && (
         <div className="sst-controls">
           <button
@@ -149,6 +156,31 @@ export default function SstGlobe() {
           </span>
         </div>
       )}
+      <div className="sst-stage">
+        <GlobeMap
+          testId="globe-map"
+          // Fill the space below the room's readout strip instead of a fixed
+          // cramped 260px window; clamped so it never collapses on short views.
+          style={{ height: "clamp(460px, calc(100vh - 390px), 800px)" }}
+          initialCenter={[-145, 0]}
+          initialZoom={2}
+          onReady={onReady}
+          fallback={
+            current && (
+              <img
+                src={frameUrl(current.month)}
+                alt={`SST anomaly ${current.month}`}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            )
+          }
+        />
+        {current && (
+          <span className="sst-stage__label">
+            Niño3.4 anomaly · {current.month}
+          </span>
+        )}
+      </div>
       {current && (
         <div className="sst-legend" aria-label="SST anomaly legend">
           <span className="sst-legend-cool">La Nina · cool</span>

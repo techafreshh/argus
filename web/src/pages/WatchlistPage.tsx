@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Card } from "../beui";
 import { PageHeader } from "../shell/page-header";
 import BboxPicker, { type Bbox } from "../components/map/BboxPicker";
@@ -253,16 +254,53 @@ function WatchlistManager({ onChanged }: { onChanged: () => void }) {
 				</button>
 			</div>
 			{preview && (
-				<pre className="dump" data-testid="template-preview">
-					{JSON.stringify(preview, null, 2)}
-				</pre>
+				<div className="template-card" data-testid="template-preview">
+					<div className="template-card__head">
+						<div>
+							<p className="eyebrow">Router match</p>
+							<h3>{preview.template ?? "No template matched"}</h3>
+						</div>
+						<span className={`tag ${preview.template ? "tag--cool" : "tag--warn"}`}>
+							{preview.template ? "pipeline" : "missing data"}
+						</span>
+					</div>
+					<dl className="kv">
+						<div className="kv__row">
+							<dt>Question</dt>
+							<dd>{question}</dd>
+						</div>
+						<div className="kv__row">
+							<dt>Region</dt>
+							<dd className="font-mono">
+								{bbox.minLon}, {bbox.minLat} → {bbox.maxLon}, {bbox.maxLat}
+							</dd>
+						</div>
+						<div className="kv__row">
+							<dt>Cadence</dt>
+							<dd>{cadence}</dd>
+						</div>
+						{preview.answer && (
+							<div className="kv__row">
+								<dt>Answer</dt>
+								<dd>{preview.answer}</dd>
+							</div>
+						)}
+					</dl>
+					{preview.missing && preview.missing.length > 0 && (
+						<p className="note note--warn">
+							Would need: {preview.missing.join(", ")}
+						</p>
+					)}
+				</div>
 			)}
 			{status && (
 				<p data-testid="watch-status" className={failed ? "note note--error" : "note"}>
 					{status}
 				</p>
 			)}
-			{failed && status.includes("Sign in with GitHub") && <GitHubSignInCta /> }
+			{failed && status.includes("Sign in with GitHub") && (
+				<GitHubSignInCta next="/app/watchlist" />
+			)}
 		</section>
 	);
 }
@@ -293,19 +331,31 @@ export default function WatchlistPage() {
 			<Card label="watchlist">
 				<WatchlistManager onChanged={() => void refresh()} />
 			</Card>
-			<Card label="watches">
-				<section aria-label="watches">
-					<h2>Active watches ({watches.length})</h2>
-					{watches.length === 0 && <p className="note">No watches yet — add one above</p>}
-					<ul className="activity-list">
-						{watches.map((w) => (
-							<li key={w.id} className="receipt-line">
-								<b>{w.name}</b> {w.template} · {w.cadence}
-							</li>
-						))}
-					</ul>
-				</section>
-			</Card>
+				<Card label="watches">
+					<section aria-label="watches">
+						<h2>Active watches ({watches.length})</h2>
+						{watches.length === 0 && <p className="note">No watches yet — add one above</p>}
+						<ul className="watch-list">
+							{watches.map((w) => (
+								<li key={w.id} className="watch-card">
+									<span className="watch-card__dot" aria-hidden="true" />
+									<span className="watch-card__main">
+										<span className="watch-card__name">{w.name}</span>
+										<span className="watch-card__question">{w.question}</span>
+									</span>
+									<span className="beui-chip">{w.template}</span>
+									<span className="beui-chip">{w.cadence}</span>
+									<Link
+										className="btn btn--quiet btn--sm"
+										to={`/app/receipts?watch=${encodeURIComponent(w.id)}`}
+									>
+										Receipts
+									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				</Card>
 		</div>
 	);
 }

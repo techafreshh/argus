@@ -63,7 +63,7 @@ export function SignInScreen() {
 				<a
 					className="btn btn--primary"
 					data-testid="github-signin"
-					href="/api/auth/login?next=/"
+					href="/api/auth/login?next=/app"
 				>
 					Sign in with GitHub
 				</a>

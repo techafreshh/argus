@@ -73,8 +73,8 @@ def test_app_source_wires_live_enso(tmp_path, monkeypatch):
     src = Path("web/src/shell/enso-context.tsx").read_text(encoding="utf-8")
     assert "getEnsoStatus" in src
     assert "ENSO_FIXTURE" not in src
-    wired = Path("web/src/App.tsx").read_text(encoding="utf-8")
-    assert "EnsoProvider" in wired
+    wired = Path("web/src/room/Room.tsx").read_text(encoding="utf-8")
+    assert "EnsoProvider" in wired  # the room chunk owns the shell providers
     api = Path("web/src/api.ts").read_text(encoding="utf-8")
     assert "getEnsoStatus" in api
     assert "ENSO_FIXTURE" not in api

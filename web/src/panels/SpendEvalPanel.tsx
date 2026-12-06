@@ -3,12 +3,24 @@ import { getEvalStatus, getSpend, type EvalStatus, type SpendLedger } from "../a
 import { Loader } from "@/components/motion/loader";
 import { Sparkline } from "@/components/charts/sparkline";
 import { NumberTicker } from "@/components/motion/number-ticker";
+import { formatDecimal, formatNumber, timeAgo } from "@/lib/format";
+
+/** Meta credit budget from the PRD; the spend rail aborts non-essential calls
+ * as this fills, so the panel shows the same number the planner enforces. */
+const CREDIT_BUDGET = 150;
 
 function probeState(status: string | undefined): string {
 	if (!status) return "";
 	if (/pass|ok|green/i.test(status)) return "probe-dot--pass";
 	if (/fail|red/i.test(status)) return "probe-dot--fail";
 	return "probe-dot--pending";
+}
+
+function gateLabel(status: string | undefined): string {
+	if (!status) return "waiting";
+	if (/pass|ok|green/i.test(status)) return "gate green";
+	if (/fail|red/i.test(status)) return "gate failed";
+	return "probes pending";
 }
 
 /** Spend + eval: tabbed spend ledger and eval-gate probe status. */
@@ -37,22 +49,28 @@ export default function SpendEvalPanel() {
 	}, []);
 
 	const probes = evalStatus?.probes;
-	const familyCount = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
+	const familyCount = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
 	const precision = evalStatus
 		? evalStatus.precision <= 1
 			? `${Math.round(evalStatus.precision * 100)}%`
 			: `${Math.round(evalStatus.precision)}%`
 		: "—";
+	const used = spend?.total_credits ?? 0;
+	const usedPct = Math.min(100, (used / CREDIT_BUDGET) * 100);
+	const calls = spend?.calls ?? [];
+	const avgCost = calls.length > 0 ? used / calls.length : 0;
+	const totalTokens = calls.reduce((sum, call) => sum + call.tokens_in + call.tokens_out, 0);
 
 	return (
-		<section aria-label="spend-eval">
-			<h2>Spend + eval</h2>
+		<section aria-label="spend-eval" className="instrument">
 			{note && <p className="note note--error">{note}</p>}
-			<div role="tablist" aria-label="tabs" className="tabbar">
+
+			<div className="instrument__tabs" role="tablist" aria-label="tabs">
 				<button
 					type="button"
 					role="tab"
 					aria-selected={tab === "spend"}
+					className={`queue-tab${tab === "spend" ? " queue-tab--active" : ""}`}
 					onClick={() => setTab("spend")}
 				>
 					Spend
@@ -61,16 +79,18 @@ export default function SpendEvalPanel() {
 					type="button"
 					role="tab"
 					aria-selected={tab === "eval"}
+					className={`queue-tab${tab === "eval" ? " queue-tab--active" : ""}`}
 					onClick={() => setTab("eval")}
 				>
-					Eval
+					Eval gate
 				</button>
 			</div>
+
 			{tab === "spend" && (
-				<div role="tabpanel" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+				<div role="tabpanel" className="instrument__panel">
 					{spend ? (
 						<>
-							<div className="stat-row">
+							<div className="stat-row stat-row--compact">
 								<div className="stat">
 									<span className="stat-label">Total credits</span>
 									<span className="stat-figure stat-figure--accent" data-testid="total-credits">
@@ -80,14 +100,48 @@ export default function SpendEvalPanel() {
 								</div>
 								<div className="stat">
 									<span className="stat-label">Calls</span>
-									<span className="stat-figure">{spend.calls.length}</span>
+									<span className="stat-figure">{calls.length}</span>
 									<span className="stat-sub">logged</span>
 								</div>
+								<div className="stat">
+									<span className="stat-label">Avg / call</span>
+									<span className="stat-figure stat-figure--small">
+										{formatDecimal(avgCost, 3)}
+									</span>
+									<span className="stat-sub">credits</span>
+								</div>
+								<div className="stat">
+									<span className="stat-label">Tokens</span>
+									<span className="stat-figure stat-figure--small">
+										{formatNumber(totalTokens)}
+									</span>
+									<span className="stat-sub">in + out</span>
+								</div>
 							</div>
-							{spend.calls.length > 0 && (
+
+							<div className="budget">
+								<div className="budget__row">
+									<span className="budget__label">Credit budget</span>
+									<span className="budget__value">
+										{formatDecimal(used, 2)} / {CREDIT_BUDGET} credits
+									</span>
+								</div>
+								<div className="budget__track" aria-hidden="true">
+									<span className="budget__fill" style={{ width: `${Math.max(1, usedPct)}%` }} />
+								</div>
+								<p className="budget__note">
+									{usedPct < 60
+										? "Comfortable. The planner keeps replay probes on cached fixtures."
+										: usedPct < 85
+											? "Watch it: non-essential calls are the first thing the spend rail drops."
+											: "Near the cap — only the eval gate and the live loop keep calling."}
+								</p>
+							</div>
+
+							{calls.length > 0 && (
 								<div className="spend-spark">
 									<Sparkline
-										data={spend.calls.map((c) => c.cost_credits)}
+										data={calls.map((call) => call.cost_credits)}
 										label="Meta credits per call"
 										variant="area"
 										color="var(--cool)"
@@ -97,8 +151,9 @@ export default function SpendEvalPanel() {
 									<span className="stat-sub">credits per call, oldest → newest</span>
 								</div>
 							)}
-							{spend.calls.length > 0 && (
-								<div className="table-scroll" style={{ maxHeight: 260 }}>
+
+							{calls.length > 0 ? (
+								<div className="table-scroll" style={{ maxHeight: 320 }}>
 									<table aria-label="table" className="data-table">
 										<thead>
 											<tr>
@@ -107,20 +162,30 @@ export default function SpendEvalPanel() {
 												<th className="num">Tokens in</th>
 												<th className="num">Tokens out</th>
 												<th className="num">Credits</th>
+												<th>When</th>
 											</tr>
 										</thead>
 										<tbody>
-											{spend.calls.map((c) => (
-												<tr key={c.id}>
-													<td>{c.operation}</td>
-													<td>{c.model}</td>
-													<td className="num">{c.tokens_in}</td>
-													<td className="num">{c.tokens_out}</td>
-													<td className="num">{c.cost_credits}</td>
+											{calls.map((call) => (
+												<tr key={call.id}>
+													<td>{call.operation}</td>
+													<td className="font-mono">{call.model}</td>
+													<td className="num">{formatNumber(call.tokens_in)}</td>
+													<td className="num">{formatNumber(call.tokens_out)}</td>
+													<td className="num">{formatDecimal(call.cost_credits, 3)}</td>
+													<td className="receipt-when">{timeAgo(call.created_at)}</td>
 												</tr>
 											))}
 										</tbody>
 									</table>
+								</div>
+							) : (
+								<div className="empty-state">
+									<p className="empty-state__title">No Meta calls logged yet</p>
+									<p className="empty-state__body">
+										Every planner and segmentation call lands here with its token usage and
+										credit cost.
+									</p>
 								</div>
 							)}
 						</>
@@ -129,12 +194,21 @@ export default function SpendEvalPanel() {
 					)}
 				</div>
 			)}
+
 			{tab === "eval" && (
-				<div role="tabpanel" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+				<div role="tabpanel" className="instrument__panel">
 					{evalStatus ? (
 						<>
-							<div className="stat-row">
-								<div className="stat">
+							<div className="eval-hero">
+								<div>
+									<p className="eyebrow">Honesty gates</p>
+									<h2>{gateLabel(probes?.status)}</h2>
+									<p className="eval-hero__body">
+										Correctness against ground truth — ONI vs NOAA, historical replays,
+										false-positive abstention and zero fabrication on novel questions.
+									</p>
+								</div>
+								<div className="eval-hero__score">
 									<span className="stat-label">Precision</span>
 									<span className="stat-figure stat-figure--accent" data-testid="eval-precision">
 										{precision}
@@ -143,26 +217,40 @@ export default function SpendEvalPanel() {
 										{evalStatus.hits} hits · {evalStatus.misses} misses of {evalStatus.total}
 									</span>
 								</div>
-								<div className="stat">
-									<span className="stat-label">Probes</span>
-									<span className="stat-figure">{evalStatus.probes.status}</span>
-									<span className="stat-sub">eval gate</span>
-								</div>
 							</div>
+
 							<ul className="probe-list">
-								<li>
-									<span className={`probe-dot ${probeState(probes?.status)}`} aria-hidden="true" />
-									replay · {familyCount(probes?.replay)} probes
-								</li>
-								<li>
-									<span className={`probe-dot ${probeState(probes?.status)}`} aria-hidden="true" />
-									false positive · {familyCount(probes?.false_positive)} probes
-								</li>
-								<li>
-									<span className={`probe-dot ${probeState(probes?.status)}`} aria-hidden="true" />
-									novel question · {familyCount(probes?.novel_question)} probes
-								</li>
+								{[
+									["ONI validation", "own index vs NOAA CPC over 40 years", 1, probes?.status],
+									["Replay", "known events reproduced from archives", familyCount(probes?.replay), probes?.status],
+									["False positive", "cloud, seasonal burn, SAR lookalike", familyCount(probes?.false_positive), probes?.status],
+									["Novel question", "out-of-catalog → honest missing data", familyCount(probes?.novel_question), probes?.status],
+								].map(([name, blurb, count, status]) => (
+									<li key={String(name)} className="probe">
+										<span
+											className={`probe-dot ${probeState(status as string | undefined)}`}
+											aria-hidden="true"
+										/>
+										<span className="probe__main">
+											<span className="probe__name">{name}</span>
+											<span className="probe__blurb">{blurb}</span>
+										</span>
+										<span className="probe__count">{count}</span>
+										<span className="probe__status">
+											{/pass|ok|green/i.test(String(status ?? ""))
+												? "pass"
+												: /fail|red/i.test(String(status ?? ""))
+													? "fail"
+													: "pending"}
+										</span>
+									</li>
+								))}
 							</ul>
+
+							<p className="note">
+								Run the live gate with <code>POST /api/eval/run</code>; results and spend are
+								written to the same ledger shown here.
+							</p>
 						</>
 					) : (
 						!note && <Loader variant="dots" size={20} label="Loading eval" />

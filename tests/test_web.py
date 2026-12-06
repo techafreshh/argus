@@ -35,7 +35,9 @@ def test_root_serves_bundle_html():
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "ARGUS" in resp.text
-    assert "maplibre" in resp.text.lower() or "globe" in resp.text.lower()
+    # The root serves the landing shell ("Ask the Earth anything") pre-JS;
+    # the ops room mounts client-side under /app.
+    assert "Ask the Earth" in resp.text
 
 
 def test_healthz_still_200():
@@ -47,7 +49,7 @@ def test_static_index_on_disk_references_bundle():
     assert index_file.is_file()
     text = index_file.read_text(encoding="utf-8")
     assert "ARGUS" in text
-    assert "maplibre" in text.lower() or "globe" in text.lower()
+    assert "Ask the Earth" in text
 
 
 def test_ui_shaped_watch_create_then_run_then_approve():
@@ -71,3 +73,12 @@ def test_assets_mount_serves_built_js():
     name = assets[0].name
     resp = _client().get(f"/assets/{name}")
     assert resp.status_code == 200, resp.text[:200]
+
+
+def test_unknown_paths_report_404_with_shell_body():
+    # Deep-linkable SPA routes serve the shell with 200; anything else carries
+    # the styled landing 404 behind a real HTTP 404.
+    resp = _client().get("/definitely-not-a-page")
+    assert resp.status_code == 404
+    assert "Ask the Earth" in resp.text
+    assert _client().get("/app/alerts").status_code == 200

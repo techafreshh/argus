@@ -178,7 +178,37 @@ export default function ChannelsPage() {
 							{note}
 						</p>
 					)}
-						{failed && note.includes("Sign in with GitHub") && <GitHubSignInCta />}
+						{failed && note.includes("Sign in with GitHub") && (
+							<GitHubSignInCta next="/app/channels" />
+						)}
+				</section>
+			</Card>
+			<Card label="delivery">
+				<section aria-label="delivery contract" className="delivery-contract">
+					<h2>Delivery contract</h2>
+					<ol className="delivery-steps">
+						<li className="delivery-step">
+							<span className="delivery-step__name">01 · Approve</span>
+							<span className="delivery-step__body">
+								An alert leaves the queue only after a human approves it. Rejected
+								alerts stay in the ledger and never reach a webhook.
+							</span>
+						</li>
+						<li className="delivery-step">
+							<span className="delivery-step__name">02 · Sign</span>
+							<span className="delivery-step__body">
+								The payload is canonical JSON; <code>X-ARGUS-Signature: sha256=…</code>{" "}
+								carries an HMAC over it so the receiver can prove the envelope.
+							</span>
+						</li>
+						<li className="delivery-step">
+							<span className="delivery-step__name">03 · Deliver</span>
+							<span className="delivery-step__body">
+								Global channels receive every alert; a watch-scoped channel receives
+								only that watch. Retries and HTTP status land in the report trace.
+							</span>
+						</li>
+					</ol>
 				</section>
 			</Card>
 		</div>

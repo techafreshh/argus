@@ -284,7 +284,7 @@ def test_chat_disabled_panels_and_alerts_still_work(monkeypatch):
     root = client.get("/")
     assert root.status_code == 200
     assert "ARGUS" in root.text
-    assert "globe" in root.text.lower()
+    assert "ask the earth" in root.text.lower()  # landing shell marks the root
     alerts = client.get("/api/alerts")
     assert alerts.status_code == 200, alerts.text
     disabled = client.get("/api/ag-ui")

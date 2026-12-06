@@ -33,14 +33,17 @@ router = APIRouter()
 
 SESSION_COOKIE = "argus_session"
 SESSION_TTL_S = 7 * 24 * 3600
-ALLOWED_NEXT = ("/", "/watchlist", "/alerts", "/reports", "/analogs", "/receipts",
-                "/toolbox", "/channels", "/spend-eval")
+ALLOWED_NEXT = ("/", "/app", "/app/watchlist", "/app/alerts", "/app/reports",
+                "/app/analogs", "/app/receipts", "/app/toolbox", "/app/channels",
+                "/app/spend-eval")
 
 # Files crawlers and browsers must reach without a session (link previews,
-# favicons). Every other path — the SPA shell and /api reads included —
-# needs a signed-in session while the gate is armed.
+# favicons, the crawler furniture of the landing). Every other path — the SPA
+# shell and /api reads included — needs a signed-in session while the gate is
+# armed.
 PUBLIC_FILES = frozenset(
-    {"/favicon.svg", "/favicon-512.png", "/apple-touch-icon.png", "/og-image.jpg"}
+    {"/favicon.svg", "/favicon-512.png", "/apple-touch-icon.png", "/og-image.jpg",
+     "/robots.txt", "/sitemap.xml"}
 )
 
 
@@ -178,10 +181,10 @@ def auth_status(request: Request) -> dict:
 
 
 @router.get("/api/auth/login")
-def auth_login(request: Request, next: str = "/") -> RedirectResponse:
+def auth_login(request: Request, next: str = "/app") -> RedirectResponse:
     if not auth_enabled():
         raise HTTPException(status_code=404, detail="auth disabled")
-    target = next if next in ALLOWED_NEXT else "/"
+    target = next if next in ALLOWED_NEXT else "/app"
     state = secrets.token_urlsafe(16)
     params = {
         "client_id": _env("ARGUS_GITHUB_CLIENT_ID"),
@@ -216,7 +219,7 @@ async def auth_callback(request: Request, code: str = "", state: str = "") -> Re
     except Exception:  # noqa: BLE001 - bad state simply restarts the flow
         return RedirectResponse("/?auth=retry", status_code=302)
     if target not in ALLOWED_NEXT:
-        target = "/"
+        target = "/app"
     user = await _exchange_code(code, f"{_callback_base(request)}/api/auth/callback")
     admins = _admins()
     if admins and str(user.get("login")) not in admins:

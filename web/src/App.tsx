@@ -1,49 +1,63 @@
-import { Route, Routes, useLocation } from "react-router-dom";
-import { AppShell } from "@/components/app-shell";
-import { EnsoProvider } from "@/shell/enso-context";
-import OnboardingWizard from "./onboarding/OnboardingWizard";
-import { ChatDrawerProvider } from "@/chat/chat-drawer";
-import GlobePage from "./pages/GlobePage";
-import WatchlistPage from "./pages/WatchlistPage";
-import AlertsPage from "./pages/AlertsPage";
-import ReceiptsPage from "./pages/ReceiptsPage";
-import ReportsPage from "./pages/ReportsPage";
-import SpendEvalPage from "./pages/SpendEvalPage";
-import AnalogsPage from "./pages/AnalogsPage";
-import ToolboxPage from "./pages/ToolboxPage";
-import ChannelsPage from "./pages/ChannelsPage";
-import NotFoundPage from "./pages/NotFoundPage";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import LandingPage from "./landing/LandingPage";
 
 import { GateSplash, SignInScreen, useAppGate } from "@/auth/AuthGate";
 
-/** The control room: one shell, one page per beat of the demo. When the
- * GitHub gate is armed, the room only mounts for a signed-in operator. */
+// The ops room never loads with the landing: split at the route boundary.
+const Room = lazy(() => import("./room/Room"));
+
+/** Pre-landing deep links keep working by moving into the room. */
+const LEGACY_PATHS = [
+	"watchlist",
+	"alerts",
+	"receipts",
+	"reports",
+	"spend-eval",
+	"analogs",
+	"toolbox",
+	"channels",
+] as const;
+
+/** The control room: the showpiece landing lives at the crawlable root, the
+ * ops room under /app. When the GitHub gate is armed, the room only mounts
+ * for a signed-in operator; the landing and the 404 stay open by design
+ * (link previews and the pitch never need a session). */
 export default function App() {
 	const { pathname } = useLocation();
 	const gate = useAppGate();
 
-	if (gate === "pending") return <GateSplash />;
-	if (gate === "signin") return <SignInScreen />;
+	// Leaving the landing hands scroll back to the browser from the top.
+	useEffect(() => {
+		if (pathname !== "/") window.scrollTo(0, 0);
+	}, [pathname]);
+
+	if (pathname === "/") return <LandingPage />;
 
 	return (
-		<ChatDrawerProvider>
-	<EnsoProvider>
-			<AppShell pathname={pathname}>
-				<Routes>
-					<Route path="/" element={<GlobePage />} />
-					<Route path="/watchlist" element={<WatchlistPage />} />
-					<Route path="/alerts" element={<AlertsPage />} />
-					<Route path="/receipts" element={<ReceiptsPage />} />
-					<Route path="/reports" element={<ReportsPage />} />
-					<Route path="/spend-eval" element={<SpendEvalPage />} />
-					<Route path="/analogs" element={<AnalogsPage />} />
-					<Route path="/toolbox" element={<ToolboxPage />} />
-					<Route path="/channels" element={<ChannelsPage />} />
-					<Route path="*" element={<NotFoundPage />} />
-				</Routes>
-			</AppShell>
-			<OnboardingWizard />
-		</EnsoProvider>
-		</ChatDrawerProvider>
+		<Routes>
+			{LEGACY_PATHS.map((p) => (
+				<Route
+					key={p}
+					path={p}
+					element={<Navigate to={`/app/${p}`} replace />}
+				/>
+			))}
+			<Route
+				path="/app/*"
+				element={
+					gate === "pending" ? (
+						<GateSplash />
+					) : gate === "signin" ? (
+						<SignInScreen />
+					) : (
+						<Suspense fallback={<GateSplash />}>
+							<Room pathname={pathname} />
+						</Suspense>
+					)
+				}
+			/>
+			<Route path="*" element={<LandingPage notFound />} />
+		</Routes>
 	);
 }

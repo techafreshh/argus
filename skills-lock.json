@@ -1,6 +1,12 @@
 {
   "version": 1,
   "skills": {
+    "awwwards": {
+      "source": "juliobsz/skills",
+      "sourceType": "github",
+      "skillPath": "awwwards/SKILL.md",
+      "computedHash": "497ed656c9efb6c084c02a4c8cf7fd058123a1a86112934e436e03e70819badd"
+    },
     "cinetic": {
       "source": "Leonxlnx/cinetic",
       "sourceType": "github",

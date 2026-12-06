@@ -20,7 +20,7 @@ export function AppSidebar({ pathname }: { pathname?: string }) {
 		<Sidebar collapsible="icon" variant="floating">
 			<SidebarHeader className="h-14 justify-center">
 				<SidebarMenuButton asChild tooltip="ARGUS control room">
-					<Link to="/">
+					<Link to="/app">
 						<LogoIcon className="size-5" />
 						<span className="font-mono tracking-[0.22em]">ARGUS</span>
 					</Link>

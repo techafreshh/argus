@@ -37,4 +37,8 @@ docker-compose.override.yml
 data/
 fixtures/cache/*.bin
 web/tsconfig.tsbuildinfo
+web/.shots/
 unslop/
+
+# Film production workspace (contains .env with API keys)
+films/

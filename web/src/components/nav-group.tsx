@@ -13,7 +13,7 @@ import {
 	SidebarMenuSubButton,
 	SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import type { SidebarNavGroup } from "@/components/app-shared";
+import { isNavActive, type SidebarNavGroup } from "@/components/app-shared";
 import { Link } from "react-router-dom";
 import { ChevronRightIcon } from "lucide-react";
 
@@ -31,8 +31,8 @@ export function NavGroup({
 						asChild
 						className="group/collapsible"
 						defaultOpen={
-							item.path === pathname ||
-							item.subItems?.some((subItem) => subItem.path === pathname)
+							isNavActive(item.path, pathname) ||
+							item.subItems?.some((subItem) => isNavActive(subItem.path, pathname))
 						}
 						key={item.title}
 					>
@@ -40,7 +40,7 @@ export function NavGroup({
 							{item.subItems?.length ? (
 								<>
 									<CollapsibleTrigger asChild>
-										<SidebarMenuButton isActive={item.path === pathname}>
+										<SidebarMenuButton isActive={isNavActive(item.path, pathname)}>
 											{item.icon}
 											<span>{item.title}</span>
 											<ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -52,7 +52,7 @@ export function NavGroup({
 												<SidebarMenuSubItem key={subItem.title}>
 													<SidebarMenuSubButton
 														asChild
-														isActive={subItem.path === pathname}
+															isActive={isNavActive(subItem.path, pathname)}
 													>
 														<Link to={subItem.path ?? "/"}>
 															{subItem.icon}
@@ -65,7 +65,7 @@ export function NavGroup({
 									</CollapsibleContent>
 								</>
 							) : (
-								<SidebarMenuButton asChild isActive={item.path === pathname}>
+									<SidebarMenuButton asChild isActive={isNavActive(item.path, pathname)}>
 									<Link to={item.path ?? "/"}>
 										{item.icon}
 										<span>{item.title}</span>

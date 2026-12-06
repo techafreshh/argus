@@ -8,7 +8,7 @@ export default function NotFoundPage() {
 		<div className="page flex flex-col items-start gap-3">
 			<PageHeader title="404" blurb="No such room in the control room." />
 			<Button asChild variant="outline" size="sm">
-				<Link to="/">Back to the globe</Link>
+				<Link to="/app">Back to the room</Link>
 			</Button>
 		</div>
 	);

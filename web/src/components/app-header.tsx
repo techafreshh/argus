@@ -9,11 +9,11 @@ import { UtcClock } from "@/shell/utc-clock";
 import { useChatDrawer } from "@/chat/chat-drawer";
 import { Button } from "@/components/ui/button";
 import { MessageSquareIcon } from "lucide-react";
-import { navLinks } from "@/components/app-shared";
+import { isNavActive, navLinks } from "@/components/app-shared";
 
 export function AppHeader({ pathname }: { pathname?: string }) {
 	const { openChat } = useChatDrawer();
-	const activeItem = navLinks.find((item) => item.path === pathname);
+	const activeItem = navLinks.find((item) => isNavActive(item.path, pathname));
 	return (
 		<header
 			className={cn(

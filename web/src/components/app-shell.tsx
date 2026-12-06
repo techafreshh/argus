@@ -12,7 +12,7 @@ export function AppShell({
 	return (
 		<SidebarProvider>
 			<AppSidebar pathname={pathname} />
-			<SidebarInset className="p-4 md:p-6">
+			<SidebarInset className="min-w-0 p-4 md:p-6">
 				<AppHeader pathname={pathname} />
 				<div className="flex flex-1 flex-col gap-4">{children}</div>
 			</SidebarInset>

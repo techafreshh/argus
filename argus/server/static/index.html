@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<!-- ARGUS control room bundle (maplibre globe view). -->
+<!-- ARGUS control room + landing bundle. The lp-pre hero shell below paints
+     before JavaScript (LCP, crawlers, no-JS); the landing removes it once the
+     real hero is mounted behind the loader. -->
 <html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
@@ -24,15 +26,97 @@
     <meta name="twitter:title" content="ARGUS — Ask the Earth anything" />
     <meta
       name="twitter:description"
-      content="An autonomous analyst watching the planet from orbit — plan → acquire → analyze → verify → alert, with receipts."
+      content="Watch the planet from orbit: plan → acquire → analyze → verify → alert, with receipts."
     />
     <meta name="twitter:image" content="https://argus.techa.pro/og-image.jpg" />
-    <meta name="theme-color" content="#0b0f14" />
+    <meta name="theme-color" content="#05060a" />
+    <link rel="canonical" href="https://argus.techa.pro/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "ARGUS",
+        "applicationCategory": "Scientific",
+        "operatingSystem": "Web",
+        "description": "An autonomous analyst that watches the planet from orbit: it plans its own satellite acquisitions, measures the ocean and the land, verifies against official records, and files graded briefs with receipts.",
+        "url": "https://argus.techa.pro/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "creator": { "@type": "Person", "name": "techafresh" }
+      }
+    </script>
     <title>ARGUS — Ask the Earth anything</title>
-    <script type="module" crossorigin src="/assets/index-CNE2l6eh.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CgqyMBKi.css">
+    <style>
+      /* Static hero shell: paints before the bundle. Only the first screen. */
+      #lp-pre {
+        background: #05060a;
+        color: #eef1f5;
+        font-family: system-ui, sans-serif;
+        min-height: 100dvh;
+        display: grid;
+        align-content: center;
+        padding: clamp(1rem, 0.6rem + 1.6vw, 2.5rem);
+        box-sizing: border-box;
+      }
+      #lp-pre .lp-pre__brand {
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        letter-spacing: 0.28em;
+        display: flex;
+        align-items: center;
+        gap: 0.9em;
+        margin-bottom: 3.5rem;
+      }
+      #lp-pre .lp-pre__dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #58c4e8;
+      }
+      #lp-pre h1 {
+        font-size: clamp(3rem, 12vw, 9.5rem);
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+        margin: 0;
+        font-weight: 700;
+        text-wrap: balance;
+      }
+      #lp-pre p {
+        color: #79818f;
+        max-width: 44ch;
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/index-DOJzvB61.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B24f9aXE.css">
   </head>
   <body>
+    <div id="lp-pre">
+      <main>
+        <p class="lp-pre__brand"><span class="lp-pre__dot"></span>ARGUS · EL VIGÍA LIVE</p>
+        <h1>Ask the Earth anything.</h1>
+        <p>
+          An autonomous analyst in orbit. It plans its own satellite passes,
+          measures the ocean and the land itself, and files graded briefs with a
+          receipt on every claim.
+        </p>
+        <p>
+          The hero eye, El Vigía, computes the Oceanic Niño Index itself from
+          NOAA OISST, checks it against the official NOAA table, and today
+          reads La Niña at −0.63 °C against −0.60 °C official: 97.0 % phase
+          agreement across 528 measured months. A second eye, Fireline, watches
+          African fire regimes the same way. Every alert queues for a human.
+          Every claim carries a receipt. Ask it something outside the catalog
+          and it answers with what would be needed, never with an invention.
+        </p>
+        <noscript>
+          <p>
+            The live record, the descent and the ops room need JavaScript. The
+            systems themselves run regardless, at argus.techa.pro.
+          </p>
+        </noscript>
+      </main>
+    </div>
     <div id="root"></div>
   </body>
 </html>
